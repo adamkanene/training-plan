@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Train Hard</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #141414;
+      --surface2: #1e1e1e;
+      --border: #2a2a2a;
+      --text: #f2f2f2;
+      --muted: #777;
+      --muted2: #555;
+      --accent: #c8f135;
+      --accent-dim: rgba(200,241,53,0.12);
+      --strength: #ff5c3a;
+      --swim: #38bdf8;
+      --bike: #a78bfa;
+      --run: #4ade80;
+      --rest: #555;
+      --combo: #c8f135;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    html { height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, sans-serif;
+      min-height: 100%;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: none;
+    }
+    button {
+      font-family: inherit;
+      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+    button:active { opacity: 0.75; }
+
+    /* ── Layout ── */
+    #root { display: flex; flex-direction: column; min-height: 100dvh; }
+    .app { display: flex; flex-direction: column; min-height: 100dvh; }
+
+    /* ── Header ── */
+    .header {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 18px max(16px, env(safe-area-inset-top));
+      padding-top: max(16px, env(safe-area-inset-top));
+      background: rgba(10,10,10,0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-title {
+      font-size: 20px; font-weight: 900; letter-spacing: -0.03em; color: var(--text);
+    }
+    .header-title span { color: var(--accent); }
+    .header-date { font-size: 12px; color: var(--muted); letter-spacing: 0.01em; }
+
+    /* ── Phase Tabs ── */
+    .phase-tabs {
+      display: flex; gap: 6px;
+      padding: 16px 18px 0;
+    }
+    .phase-tab {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      padding: 10px 6px; border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted); transition: all 0.15s;
+    }
+    .phase-tab.active { background: var(--accent); border-color: var(--accent); }
+    .phase-tab-num { font-size: 13px; font-weight: 800; letter-spacing: -0.02em; }
+    .phase-tab.active .phase-tab-num { color: #0a0a0a; }
+    .phase-tab-sub { font-size: 10px; font-weight: 500; margin-top: 2px; opacity: 0.7; }
+    .phase-tab.active .phase-tab-sub { color: #0a0a0a; }
+
+    /* ── Volume Bar ── */
+    .volume-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 14px 18px 0;
+    }
+    .vol-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); white-space: nowrap; }
+    .vol-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+    .vol-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--swim), var(--accent)); transition: width 0.5s ease; }
+    .vol-value { font-size: 11px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+
+    /* ── Today Banner ── */
+    .today-section { padding: 18px 18px 0; }
+    .section-eyebrow {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em;
+      color: var(--accent); margin-bottom: 10px; font-family: 'SF Mono', 'Fira Code', monospace;
+    }
+    .today-card {
+      display: flex; align-items: center; gap: 14px;
+      padding: 15px 16px; border-radius: 14px;
+      background: var(--surface); border: 1.5px solid var(--accent);
+      cursor: pointer; transition: opacity 0.1s;
+    }
+    .today-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; flex-shrink: 0;
+    }
+    .today-info { flex: 1; min-width: 0; }
+    .today-day-name { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+    .today-workout-title { font-size: 16px; font-weight: 800; color: var(--text); margin-top: 2px; line-height: 1.2; }
+    .today-workout-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .today-chevron { color: var(--muted2); font-size: 18px; flex-shrink: 0; }
+
+    /* ── Day Selector ── */
+    .day-scroll-wrap {
+      padding: 18px 0 0;
+      overflow-x: auto; overflow-y: visible;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .day-scroll-wrap::-webkit-scrollbar { display: none; }
+    .day-selector {
+      display: flex; gap: 8px;
+      padding: 0 18px;
+      width: max-content;
+    }
+    .day-pill {
+      width: 46px; height: 62px; border-radius: 14px;
+      border: 1px solid var(--border); background: var(--surface);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      flex-shrink: 0; transition: all 0.15s;
+    }
+    .day-pill.active { background: var(--accent); border-color: var(--accent); }
+    .day-pill.is-today:not(.active) { border-color: var(--accent); }
+    .day-pill-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .day-pill.active .day-pill-label { color: #0a0a0a; }
+    .day-pill.is-today:not(.active) .day-pill-label { color: var(--accent); }
+    .day-pip { width: 6px; height: 6px; border-radius: 50%; }
+    .day-pill.active .day-pip { background: #0a0a0a !important; }
+
+    /* ── Workout Card ── */
+    .workout-section { padding: 18px; }
+    .workout-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+    }
+    .workout-card-top {
+      padding: 16px; display: flex; align-items: flex-start; gap: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .workout-type-bar {
+      width: 4px; border-radius: 4px; min-height: 40px; align-self: stretch; flex-shrink: 0;
+    }
+    .workout-tag {
+      display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 3px 8px; border-radius: 6px; margin-bottom: 5px;
+    }
+    .workout-card-title { font-size: 19px; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; }
+
+    /* Exercise rows */
+    .exercise-list { padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+    .exercise-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 11px 13px; border-radius: 10px; background: var(--surface2);
+    }
+    .ex-name { font-size: 14px; font-weight: 600; color: var(--text); flex: 1; }
+    .ex-detail { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; margin-left: 12px; text-align: right; }
+    .divider-row {
+      font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--swim); padding: 8px 4px 4px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .divider-row::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .workout-note {
+      margin: 4px 0 0; padding: 10px 12px;
+      font-size: 12px; color: var(--muted); line-height: 1.6; font-style: italic;
+      background: var(--surface2); border-radius: 10px;
+    }
+
+    /* ── Phase Notes ── */
+    .notes-section { padding: 0 18px 18px; }
+    .notes-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .note-item-title {
+      font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 4px;
+    }
+    .note-item-text { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+    /* ── Footer spacer ── */
+    .safe-bottom { height: max(20px, env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const DAYS  = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const DAYS_FULL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+const C = {
+  strength: { color: '#ff5c3a', bg: 'rgba(255,92,58,0.13)'  },
+  run:      { color: '#4ade80', bg: 'rgba(74,222,128,0.13)' },
+  swim:     { color: '#38bdf8', bg: 'rgba(56,189,248,0.13)' },
+  bike:     { color: '#a78bfa', bg: 'rgba(167,139,250,0.13)'},
+  combo:    { color: '#c8f135', bg: 'rgba(200,241,53,0.13)' },
+  rest:     { color: '#555',    bg: 'rgba(85,85,85,0.1)'    },
+};
+const EMOJI = { strength:'🏋️', run:'🏃', swim:'🏊', bike:'🚴', combo:'⚡', rest:'😴' };
+
+/* ─────────────────── PLAN DATA ─────────────────── */
+const PLAN = {
+  1: {
+    name: 'Base Building', weeks: 'Wks 1–4',
+    triVolume: '~2.5 hrs / wk', triPct: 22,
+    workouts: {
+      0: { type:'strength', tag:'Lower B', title:'Hinge Focus · 50 min',
+        exercises:[
+          {name:'Deadlift',         detail:'4×5 @ 82%'},
+          {name:'Cable Pull-Through',detail:'3×12'},
+          {name:'Reverse Lunges',   detail:'3×10 / leg'},
+          {name:'Slider Leg Curls', detail:'3×8'},
+          {name:'Calf Raises',      detail:'3×15'},
+        ]},
+      1: { type:'strength', tag:'Upper A', title:'Push Focus · 60 min',
+        exercises:[
+          {name:'Bench Press',            detail:'4×5 @ 80–85%'},
+          {name:'OHP',                    detail:'3×6'},
+          {name:'Incline DB Press',       detail:'3×10'},
+          {name:'Cable Row',              detail:'3×10'},
+          {name:'Tricep Dips / Pushdowns',detail:'3×12'},
+          {name:'Face Pulls',             detail:'3×15'},
+        ]},
+      2: { type:'run', tag:'Run', title:'Easy Base Run · 25 min',
+        exercises:[
+          {name:'Zone 2 effort',  detail:'Conversational pace'},
+          {name:'Week 1',         detail:'20 min'},
+          {name:'Week 2',         detail:'22 min'},
+          {name:'Week 3',         detail:'25 min'},
+          {name:'Week 4 (deload)',detail:'20 min'},
+        ],
+        note:'Stay fully conversational — you should be able to speak in complete sentences.'},
+      3: { type:'strength', tag:'Lower A', title:'Squat Focus · 65 min',
+        exercises:[
+          {name:'Back Squat',     detail:'4×5 @ 80–85%'},
+          {name:'Romanian DL',    detail:'3×8'},
+          {name:'Leg Press',      detail:'3×12'},
+          {name:'Walking Lunges', detail:'3×10 / leg'},
+          {name:'Leg Curl',       detail:'3×12'},
+          {name:'Calf Raises',    detail:'4×15'},
+        ]},
+      4: { type:'swim', tag:'Swim', title:'Technique Session · 30 min',
+        exercises:[
+          {name:'Warm-up',   detail:'4×25m easy'},
+          {name:'Drills',    detail:'Catch-up, fingertip drag'},
+          {name:'Main Set',  detail:'6×50m, 30s rest'},
+          {name:'Cool-down', detail:'2×25m backstroke'},
+        ],
+        note:'Form over speed. If new to swimming, hire a coach for 2–3 lessons in weeks 1–2.'},
+      5: { type:'combo', tag:'Upper B + Bike', title:'Pull Focus + Easy Ride',
+        exercises:[
+          {name:'Weighted Pull-ups', detail:'4×5'},
+          {name:'Pendlay Row',       detail:'3×6'},
+          {name:'DB Shoulder Press', detail:'3×10'},
+          {name:'Bicep Curls',       detail:'3×12'},
+          {name:'Band Pull-aparts',  detail:'3×15'},
+        ],
+        divider:'Bike · PM or separate',
+        exercises2:[
+          {name:'Easy Spin',              detail:'30 min Zone 2'},
+          {name:'Stationary or outdoor flat', detail:''},
+        ]},
+      6: { type:'rest', tag:'Rest', title:'Active Recovery',
+        exercises:[
+          {name:'20 min walk or yoga',        detail:''},
+          {name:'Foam roll & mobility work',  detail:''},
+          {name:'Prioritize sleep & nutrition',detail:''},
+        ]},
+    },
+    notes:[
+      {title:'Strength Intent',  text:'Keep lifting heavy — true working sets at RPE 8–9. Progressive overload: add 2.5–5 lbs/wk on lower body, 2.5 lbs on upper.'},
+      {title:'Triathlon Focus',  text:'Week 4 is a deload — reduce tri volume by ~40%. Run and swim sessions prioritize technique over intensity. Do NOT go hard.'},
+      {title:'Nutrition',        text:'Caloric surplus or maintenance. Increase carbs on Friday (double session). Protein target: 0.8–1g per lb bodyweight.'},
+      {title:'Swim Note',        text:'Efficient stroke now saves months of bad habit correction later. Get 2–3 coached lessons in weeks 1–2 if you\'re a beginner.'},
+    ],
+  },
+
+  2: {
+    name: 'Build', weeks: 'Wks 5–8',
+    triVolume: '~4.5 hrs / wk', triPct: 52,
+    workouts: {
+      0: { type:'strength', tag:'Lower B', title:'Hinge Focus · 55 min',
+        exercises:[
+          {name:'Deadlift',            detail:'4×4 @ 85%'},
+          {name:'Cable Pull-Through',  detail:'4×12'},
+          {name:'Bulgarian Split Squat',detail:'3×8 / leg'},
+          {name:'Slider Leg Curls',    detail:'3×8'},
+          {name:'Tibialis Raises',     detail:'3×20'},
+        ]},
+      1: { type:'strength', tag:'Upper A', title:'Push Hypertrophy · 65 min',
+        exercises:[
+          {name:'Bench Press',         detail:'4×4 @ 85–87%'},
+          {name:'OHP',                 detail:'4×6'},
+          {name:'Incline DB Press',    detail:'4×10'},
+          {name:'Chest-Supported Row', detail:'4×10'},
+          {name:'Lateral Raises',      detail:'3×15'},
+          {name:'Triceps Superset',    detail:'3×12'},
+        ]},
+      2: { type:'run', tag:'Run', title:'Interval Run · 35 min',
+        exercises:[
+          {name:'Warm-up',        detail:'8 min easy'},
+          {name:'Main Set',       detail:'6×2 min @ Zone 4'},
+          {name:'Recovery',       detail:'90s between reps'},
+          {name:'Cool-down',      detail:'8 min easy'},
+          {name:'Week 5–6',       detail:'6 reps'},
+          {name:'Week 7',         detail:'8 reps'},
+          {name:'Week 8 (deload)',detail:'Easy 25 min'},
+        ],
+        note:'Zone 4 ≈ 80–85% max HR — uncomfortable but holdable for ~10 min, not a sprint.'},
+      3: { type:'strength', tag:'Lower A', title:'Squat Focus · 65 min',
+        exercises:[
+          {name:'Back Squat',             detail:'5×3 @ 87–90%'},
+          {name:'Front Squat / Pause Squat',detail:'3×5'},
+          {name:'Leg Press',              detail:'4×10'},
+          {name:'Walking Lunges',         detail:'3×12 / leg'},
+          {name:'Leg Curl',               detail:'4×10'},
+          {name:'Tibialis Raises',        detail:'3×20'},
+        ]},
+      4: { type:'swim', tag:'Swim', title:'Endurance Swim · 45 min',
+        exercises:[
+          {name:'Warm-up',   detail:'200m easy'},
+          {name:'Main Set A',detail:'4×100m moderate, 30s rest'},
+          {name:'Main Set B',detail:'4×50m fast, 20s rest'},
+          {name:'Cool-down', detail:'100m easy'},
+          {name:'Total',     detail:'~900–1000m'},
+        ],
+        note:'If possible, get at least one open water swim in during weeks 6–8.'},
+      5: { type:'combo', tag:'Upper B + Long Ride', title:'Pull + Endurance Bike',
+        exercises:[
+          {name:'Weighted Pull-ups', detail:'4×4–5'},
+          {name:'Barbell Row',       detail:'4×6'},
+          {name:'Arnold Press',      detail:'3×10'},
+          {name:'Hammer Curls',      detail:'3×12'},
+          {name:'Rear Delt Fly',     detail:'3×15'},
+        ],
+        divider:'Bike · afternoon',
+        exercises2:[
+          {name:'Long Ride',         detail:'50–60 min Zone 2'},
+          {name:'Week 7',            detail:'70 min'},
+          {name:'Brick prep (Wk 7)', detail:'Add 10 min run after the ride'},
+        ]},
+      6: { type:'rest', tag:'Rest', title:'Active Recovery',
+        exercises:[
+          {name:'30 min walk, yoga, or mobility', detail:''},
+          {name:'Optional',                       detail:'Easy 15 min swim drills'},
+        ]},
+    },
+    notes:[
+      {title:'Strength Intent', text:'Intensity goes up. Focus on moving heavy weight well. If recovery suffers, reduce accessory volume before touching main lift intensity.'},
+      {title:'Brick Training',  text:'In week 7, add a brick session after the Friday bike: 10 min easy run immediately after the ride. This trains bike-to-run transition adaptation.'},
+      {title:'Run Intervals',   text:'Zone 4 = roughly 80–85% of max HR. Not a sprint, but uncomfortable. Build your aerobic engine now.'},
+      {title:'Open Water',      text:'Get 1 open water swim in during weeks 6–8. Pool swimming and open water feel very different. Start early.'},
+    ],
+  },
+
+  3: {
+    name: 'Peak + Race Prep', weeks: 'Wks 9–12',
+    triVolume: '~6–7 hrs / wk', triPct: 78,
+    workouts: {
+      0: { type:'strength', tag:'Lower B', title:'Hinge Focus · 50 min',
+        exercises:[
+          {name:'Deadlift',          detail:'3×4 @ 85%'},
+          {name:'Cable Pull-Through',detail:'3×12'},
+          {name:'Reverse Lunges',    detail:'3×10 / leg'},
+          {name:'Slider Leg Curls',  detail:'3×8'},
+          {name:'Calf + Tibialis',   detail:'3×15'},
+        ],
+        note:'Reduce accessory sets in Week 12.'},
+      1: { type:'strength', tag:'Upper A', title:'Strength Maintenance · 55 min',
+        exercises:[
+          {name:'Bench Press',              detail:'3×3 @ 88–90%'},
+          {name:'OHP',                      detail:'3×5'},
+          {name:'Cable Row',                detail:'3×10'},
+          {name:'Lat Pulldown',             detail:'3×10'},
+          {name:'Shoulder / Arm Accessory', detail:'2×12'},
+        ],
+        note:'Volume reduced, intensity maintained. Do NOT test maxes in the final 3 weeks.'},
+      2: { type:'run', tag:'Run', title:'Tempo Run · 40 min',
+        exercises:[
+          {name:'Warm-up',        detail:'8 min easy'},
+          {name:'Tempo',          detail:'20 min @ Zone 3–4'},
+          {name:'Cool-down',      detail:'8 min easy'},
+          {name:'Week 9–10',      detail:'20 min tempo'},
+          {name:'Week 11',        detail:'25 min tempo'},
+          {name:'Week 12 (taper)',detail:'Easy 20 min'},
+        ]},
+      3: { type:'strength', tag:'Lower A', title:'Squat Maintenance · 55 min',
+        exercises:[
+          {name:'Back Squat',      detail:'3×3 @ 88–90%'},
+          {name:'Romanian DL',     detail:'3×8'},
+          {name:'Single-leg Press',detail:'3×10 / leg'},
+          {name:'Leg Curl',        detail:'3×10'},
+          {name:'Calf + Tibialis', detail:'3×15'},
+        ],
+        note:'Reduce accessory sets in Week 12.'},
+      4: { type:'swim', tag:'Swim', title:'Race-Pace Swim · 50 min',
+        exercises:[
+          {name:'Warm-up',    detail:'200m easy'},
+          {name:'Main Set',   detail:'2×(4×75m @ race pace)'},
+          {name:'Set rest',   detail:'90s between sets'},
+          {name:'Cool-down',  detail:'100m easy'},
+          {name:'Total',      detail:'~1100–1200m'},
+          {name:'Week 12',    detail:'Cut to 600m easy'},
+        ]},
+      5: { type:'combo', tag:'Upper B + Brick', title:'Pull + Race-Sim Brick',
+        exercises:[
+          {name:'Pull-ups',      detail:'3×max (bodyweight)'},
+          {name:'DB Row',        detail:'3×10'},
+          {name:'Face Pull',     detail:'3×15'},
+          {name:'Curl Superset', detail:'2×12'},
+        ],
+        divider:'Brick Workout · PM',
+        exercises2:[
+          {name:'Bike',              detail:'60–75 min moderate'},
+          {name:'→ Immediately run', detail:'15–20 min easy'},
+          {name:'Week 12',           detail:'40 min easy bike + 10 min jog'},
+        ],
+        note:'T2 is where most first-timers blow up. Do every brick session in Phase 3.'},
+      6: { type:'rest', tag:'Rest', title:'Active Recovery',
+        exercises:[
+          {name:'30 min walk or light mobility', detail:''},
+          {name:'Prep nutrition & gear',         detail:'For Sunday\'s session'},
+        ]},
+    },
+    notes:[
+      {title:'Strength Priority Shift', text:'Strength is now in maintenance mode — preserving gains, not chasing PRs. Reduce volume ~30%, keep intensity high. No max testing in final 3 weeks.'},
+      {title:'Race Week (Wk 12)',       text:'Cut all volume by 50–60%. Last hard session is 10 days before race. Keep movement but eliminate fatigue. Sleep is your greatest performance tool.'},
+      {title:'Brick Workouts',          text:'The bike-to-run transition (T2) is where most first-timers blow up. Do every brick in Phase 3. Legs feel like cement at first — that adapts fast.'},
+      {title:'Gear & Race Prep',        text:'Practice in your wetsuit. Know your T1/T2 setup. Race simulation in Wk 10: swim → transition → bike → run, even at low intensity.'},
+    ],
+  },
+};
+
+/* ─────────────────── COMPONENTS ─────────────────── */
+
+function ExerciseList({ exercises, divider, exercises2, note }) {
+  return (
+    <div className="exercise-list">
+      {exercises.map((ex, i) => (
+        <div className="exercise-row" key={i}>
+          <span className="ex-name">{ex.name}</span>
+          {ex.detail ? <span className="ex-detail">{ex.detail}</span> : null}
+        </div>
+      ))}
+      {divider && (
+        <>
+          <div className="divider-row">{divider}</div>
+          {exercises2.map((ex, i) => (
+            <div className="exercise-row" key={'b'+i}>
+              <span className="ex-name">{ex.name}</span>
+              {ex.detail ? <span className="ex-detail">{ex.detail}</span> : null}
+            </div>
+          ))}
+        </>
+      )}
+      {note && <div className="workout-note">{note}</div>}
+    </div>
+  );
+}
+
+function WorkoutCard({ workout }) {
+  const { color, bg } = C[workout.type];
+  return (
+    <div className="workout-card">
+      <div className="workout-card-top">
+        <div className="workout-type-bar" style={{ background: color }} />
+        <div>
+          <div className="workout-tag" style={{ background: bg, color }}>
+            {workout.tag}
+          </div>
+          <div className="workout-card-title">{workout.title}</div>
+        </div>
+      </div>
+      <ExerciseList
+        exercises={workout.exercises}
+        divider={workout.divider}
+        exercises2={workout.exercises2}
+        note={workout.note}
+      />
+    </div>
+  );
+}
+
+function App() {
+  const today = new Date();
+  const todayDow = today.getDay();
+
+  const [phase, setPhase]     = useState(1);
+  const [selDay, setSelDay]   = useState(todayDow);
+
+  const pd      = PLAN[phase];
+  const workout = pd.workouts[selDay];
+  const todayW  = pd.workouts[todayDow];
+
+  const dateStr = today.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+
+  return (
+    <div className="app">
+      {/* Header */}
+      <header className="header">
+        <div className="header-title">TRAIN <span>HARD.</span></div>
+        <div className="header-date">{dateStr}</div>
+      </header>
+
+      {/* Phase Tabs */}
+      <div className="phase-tabs">
+        {[1,2,3].map(p => (
+          <button key={p} className={`phase-tab${phase===p?' active':''}`} onClick={()=>setPhase(p)}>
+            <span className="phase-tab-num">Phase {p}</span>
+            <span className="phase-tab-sub">{PLAN[p].weeks}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Volume strip */}
+      <div className="volume-row">
+        <span className="vol-label">Tri Volume</span>
+        <div className="vol-bar"><div className="vol-fill" style={{width:`${pd.triPct}%`}}/></div>
+        <span className="vol-value">{pd.triVolume}</span>
+      </div>
+
+      {/* Today banner */}
+      <div className="today-section">
+        <div className="section-eyebrow">// Today</div>
+        <div className="today-card" onClick={()=>setSelDay(todayDow)}>
+          <div className="today-icon" style={{background:C[todayW.type].bg}}>
+            {EMOJI[todayW.type]}
+          </div>
+          <div className="today-info">
+            <div className="today-day-name">{DAYS_FULL[todayDow]}</div>
+            <div className="today-workout-title">{todayW.title}</div>
+            <div className="today-workout-sub">{todayW.tag}</div>
+          </div>
+          <div className="today-chevron">›</div>
+        </div>
+      </div>
+
+      {/* Day pill selector */}
+      <div className="day-scroll-wrap">
+        <div className="day-selector">
+          {DAYS.map((d,i) => {
+            const w = pd.workouts[i];
+            const isActive = selDay === i;
+            const isToday  = todayDow === i;
+            return (
+              <button
+                key={i}
+                className={`day-pill${isActive?' active':''}${isToday&&!isActive?' is-today':''}`}
+                onClick={()=>setSelDay(i)}
+              >
+                <span className="day-pill-label">{d}</span>
+                <div className="day-pip" style={{background: isActive ? '#0a0a0a' : C[w.type].color}} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Workout detail */}
+      <div className="workout-section">
+        <div className="section-eyebrow">
+          {selDay === todayDow ? `// Today · ${DAYS_FULL[selDay]}` : `// ${DAYS_FULL[selDay]}`}
+        </div>
+        <WorkoutCard workout={workout} />
+      </div>
+
+      {/* Phase notes */}
+      <div className="notes-section">
+        <div className="section-eyebrow">// Phase {phase} Notes</div>
+        <div className="notes-card">
+          {pd.notes.map((n,i) => (
+            <div key={i}>
+              <div className="note-item-title">{n.title}</div>
+              <div className="note-item-text">{n.text}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="safe-bottom" />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
